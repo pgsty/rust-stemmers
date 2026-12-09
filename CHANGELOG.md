@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Add the Ukrainian stemmer from Snowball 3.2.1, with that release's runtime in
+  `src/snowball3` beside the Snowball 2.2.0 runtime, so the output of the other
+  30 algorithms is unchanged and no existing index needs rebuilding.
+  `scripts/generate-snowball3.sh` regenerates both from a checkout of the
+  `v3.2.1` tag.
+- Test Ukrainian against pairs from `snowball-data`, and against its whole
+  58,021-word vocabulary when `SNOWBALL_DATA` names a checkout of it.
+
 ## 1.2.1 — 2026-11-04
 
 First tagged PGSTY maintenance release, based on TensorChord's

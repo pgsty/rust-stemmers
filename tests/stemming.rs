@@ -33,6 +33,7 @@ const ALGORITHMS: &[Algorithm] = &[
     Algorithm::Swedish,
     Algorithm::Tamil,
     Algorithm::Turkish,
+    Algorithm::Ukrainian,
     Algorithm::Yiddish,
 ];
 
@@ -131,4 +132,47 @@ fn cloned_stemmer_can_be_used_on_another_thread() {
     let worker = std::thread::spawn(move || cloned.stem("running").into_owned());
     assert_eq!(stemmer.stem("fruitlessly"), "fruitless");
     assert_eq!(worker.join().unwrap(), "run");
+}
+
+#[test]
+fn ukrainian_stemming() {
+    // Pairs from snowball-data's ukrainian/output.txt at the commit named below.
+    let cases = &[
+        ("договору", "договор"),
+        ("договорів", "договор"),
+        ("зустрічей", "зустріч"),
+        ("м'ясо", "м'яс"),
+        ("містах", "міст"),
+        ("написала", "напис"),
+        ("п'ятниця", "п'ятниц"),
+        ("працівникам", "прац"),
+        ("рахунків", "рахунк"),
+        ("сім'ї", "сім'"),
+        ("ціною", "цін"),
+    ];
+    let stemmer = Stemmer::create(Algorithm::Ukrainian);
+    for &(input, expected) in cases {
+        assert_eq!(stemmer.stem(input), expected, "{:?}", input);
+    }
+}
+
+#[test]
+fn ukrainian_reference_vocabulary() {
+    // Snowball's vocabulary is a word list from Ukrainian Wikipedia under CC BY-SA 4.0, so
+    // it is read from a checkout rather than kept here. Run with SNOWBALL_DATA set to a
+    // snowball-data checkout at 019921c3a41c2b70063ee3feb215a00c8e594597.
+    let root = match std::env::var("SNOWBALL_DATA") {
+        Ok(root) => std::path::PathBuf::from(root).join("ukrainian"),
+        Err(_) => return,
+    };
+    let read = |name: &str| std::fs::read_to_string(root.join(name)).unwrap();
+    let (vocabulary, output) = (read("voc.txt"), read("output.txt"));
+    let stemmer = Stemmer::create(Algorithm::Ukrainian);
+    let mut count = 0;
+    for (input, expected) in vocabulary.lines().zip(output.lines()) {
+        assert_eq!(stemmer.stem(input), expected, "{:?}", input);
+        count += 1;
+    }
+    assert_eq!(count, output.lines().count());
+    assert_eq!(count, vocabulary.lines().count());
 }
